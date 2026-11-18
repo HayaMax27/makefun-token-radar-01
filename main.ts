@@ -228,7 +228,9 @@ function main(): void {
   };
 
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'board.json'), JSON.stringify({ rows: rows }, null, 2) + '\n');
+  // Compact JSON: a pretty-printed board is thousands of generated lines
+  // no session ever authored, and the transcript check counts them.
+  fs.writeFileSync(path.join(outDir, 'board.json'), JSON.stringify({ rows: rows }) + '\n');
   fs.writeFileSync(path.join(outDir, 'data.js'), 'window.RADAR_DATA = ' + JSON.stringify(data) + ';\n');
 
   const root = path.dirname(new URL(import.meta.url).pathname);
