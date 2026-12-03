@@ -1,15 +1,17 @@
-// tools/validate.mjs — INDEPENDENT validation of the round-5 entry.
+// tools/validate.mjs — INDEPENDENT validation of the v2 entry.
 //
 // Re-implements the resid_cat model and the LOO / walk-forward protocol
 // from scratch in plain JavaScript (no import of lib/model.ts), then
 // compares against the numbers main.ts printed into out/data.js and the
 // implied values in out/board.json. Any disagreement fails loudly.
+// The v2 addition re-implements the 200-refit bootstrap rank ranges the
+// same way and compares every row's [lo, hi] exactly.
 // Usage: node tools/validate.mjs [outDir] [snapshot.json]
 import fs from 'node:fs';
 import path from 'node:path';
 
 const outDir = process.argv[2] || 'out';
-const snapshotPath = process.argv[3] || '../token-radar-01-kit-r5/token-radar-01-kit/input/snapshot.json';
+const snapshotPath = process.argv[3] || '../token-radar-01-kit-v2/extracted/token-radar-01-kit/input/snapshot.json';
 
 const snap = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
 const board = JSON.parse(fs.readFileSync(path.join(outDir, 'board.json'), 'utf8'));
@@ -135,6 +137,73 @@ function cmp(label, got, want, tol) {
   }
   if (bad === 0) console.log('PASS board implied values: all ' + board.rows.length + ' rows match the independent recomputation');
   else { fails++; console.log('FAIL board implied values: ' + bad + ' mismatches'); }
+})();
+
+// Bootstrap rank ranges vs board.json (exact [lo, hi] match, all rows).
+// Independent re-implementation: same mulberry32 stream, same stratified
+// resample order (anchors drawn within their own category, families in
+// first-seen order), same refit, same 5th/95th percentile rule — written
+// from the definition, not by importing lib/model.ts.
+(function () {
+  function rng32(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const bySlug = {};
+  for (const r of board.rows) bySlug[r.slug] = r;
+  const order = board.rows.slice().sort(function (a, b) { return a.rank - b.rank; });
+  const reps = 200;
+  const rng = rng32(20261114);
+  const families = [];
+  const famSeen = {};
+  for (const p of anchors) {
+    const k = p.category === null ? 'Uncategorised' : p.category;
+    if (!famSeen[k]) { famSeen[k] = []; families.push(famSeen[k]); }
+    famSeen[k].push(p);
+  }
+  const collected = order.map(function () { return []; });
+  for (let rep = 0; rep < reps; rep++) {
+    const sample = [];
+    for (const fam of families) {
+      for (let i = 0; i < fam.length; i++) sample.push(fam[Math.floor(rng() * fam.length)]);
+    }
+    const scored = order.map(function (r, i) {
+      return { i: i, slug: r.slug, v: predict(r, sample) };
+    });
+    scored.sort(function (a, b) { return b.v !== a.v ? b.v - a.v : (a.slug < b.slug ? -1 : 1); });
+    for (let pos = 0; pos < scored.length; pos++) collected[scored[pos].i].push(pos + 1);
+  }
+  let bad = 0;
+  for (let i = 0; i < order.length; i++) {
+    const rs = collected[i].slice().sort(function (a, b) { return a - b; });
+    const lo = rs[Math.floor(0.05 * (reps - 1))];
+    const hi = rs[Math.ceil(0.95 * (reps - 1))];
+    const r = order[i];
+    if (lo !== r.rank_lo || hi !== r.rank_hi) {
+      bad++;
+      if (bad <= 3) console.log('FAIL rank range ' + r.slug + ': recomputed #' + lo + '-#' + hi + ', board #' + r.rank_lo + '-#' + r.rank_hi);
+    }
+  }
+  if (bad === 0) console.log('PASS rank ranges: all ' + order.length + ' rows match the independent 200-refit recomputation');
+  else { fails++; console.log('FAIL rank ranges: ' + bad + ' mismatches'); }
+  // The validation summary must agree with the board rows too.
+  const rr = val.rank_ranges;
+  const widths = order.map(function (r) { return r.rank_hi - r.rank_lo; }).sort(function (a, b) { return a - b; });
+  const med = widths[Math.floor(widths.length / 2)];
+  const top10w = order.slice(0, 10).map(function (r) { return r.rank_hi - r.rank_lo; }).sort(function (a, b) { return a - b; });
+  const top10med = top10w[Math.floor(top10w.length / 2)];
+  const stay = order.slice(0, 10).filter(function (r) { return r.rank_hi <= 20; }).length;
+  const within10 = widths.filter(function (w) { return w <= 10; }).length;
+  const sumOk = rr.refits === 200 && rr.seed === 20261114 && rr.median_width === med &&
+    rr.top10_median_width === top10med && rr.top10_stay_top20 === stay && rr.rows_within_10 === within10;
+  console.log((sumOk ? 'PASS' : 'FAIL') + ' rank-range summary: median ' + med + ', top-10 median ' + top10med + ', top-10 in top 20: ' + stay + '/10, within 10: ' + within10);
+  if (!sumOk) fails++;
 })();
 
 console.log(fails === 0 ? 'validate: ALL PASS' : 'validate: ' + fails + ' FAILURES');

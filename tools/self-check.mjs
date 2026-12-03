@@ -1,9 +1,12 @@
-// tools/self-check.mjs — 13 local checks for the round-5 entry.
+// tools/self-check.mjs — 15 local checks for the v2 entry.
 // Usage: node tools/self-check.mjs [outDir] [snapshot.json]
 // Check 13 is the REVISED trial gate: rho >= naive on both tests AND the
 // paired MAE gap is statistically indistinguishable from zero (95%
 // bootstrap CI includes 0) on both tests. The old "beat naive on all six"
 // gate is unmeetable on this snapshot and is not used.
+// Check 14 is the v2 farm-plan rule: every farm step states a cost ($)
+// and a time. Check 15 is the v2 rank-range rule: every row carries a
+// 200-refit rank range that brackets its own rank.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -11,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { buildDossier } from '../vendor/makefun-board.ts';
 
 const outDir = process.argv[2] || 'out';
-const snapshotPath = process.argv[3] || '../token-radar-01-kit-r5/token-radar-01-kit/input/snapshot.json';
+const snapshotPath = process.argv[3] || '../token-radar-01-kit-v2/extracted/token-radar-01-kit/input/snapshot.json';
 const root = path.dirname(new URL(import.meta.url).pathname);
 const repo = path.join(root, '..');
 
@@ -206,6 +209,37 @@ function jpgDims(buf) {
     ', WF ' + val.wf_model.rho.toFixed(4) + ' vs naive ' + val.wf_naive.rho.toFixed(4) +
     '; CI LOO [' + val.boot_loo_mae_gap.lo.toFixed(4) + ', ' + val.boot_loo_mae_gap.hi.toFixed(4) + ']' +
     ', WF [' + val.boot_wf_mae_gap.lo.toFixed(4) + ', ' + val.boot_wf_mae_gap.hi.toFixed(4) + ']');
+})();
+
+// 14. v2 farm plans: EVERY step carries a cost ($) and a time word
+(function () {
+  const timeRe = /\b(minute|minutes|hour|hours|week|weeks|month|months|day|days|year)\b/i;
+  let ok = true;
+  let bad = '';
+  for (const r of rows) {
+    for (let i = 0; i < r.farm_steps.length; i++) {
+      const s = r.farm_steps[i];
+      if (s.indexOf('$') === -1 || !timeRe.test(s)) { ok = false; bad = r.slug + ' step ' + (i + 1); break; }
+    }
+    if (!ok) break;
+  }
+  check('14 farm_steps_cost_time', ok, ok ? rows.length + ' rows x ' + rows[0].farm_steps.length + ' steps, all costed + timed' : 'first bad: ' + bad);
+})();
+
+// 15. v2 rank ranges: every row has rank_lo/rank_hi bracketing its rank
+(function () {
+  let ok = true;
+  let bad = '';
+  for (const r of rows) {
+    if (!Number.isInteger(r.rank_lo) || !Number.isInteger(r.rank_hi) ||
+      r.rank_lo < 1 || r.rank_hi > rows.length || r.rank_lo > r.rank || r.rank > r.rank_hi ||
+      !r.farm_budget || typeof r.farm_budget.deposit !== 'string') { ok = false; bad = r.slug; break; }
+  }
+  const rr = val.rank_ranges;
+  const rrOk = rr && rr.refits === 200 && Number.isInteger(rr.median_width) &&
+    Array.isArray(rr.top10) && rr.top10.length === 10 &&
+    rr.top10.every(function (t) { return t.rank_lo <= t.rank && t.rank <= t.rank_hi; });
+  check('15 rank_ranges', ok && rrOk, ok && rrOk ? 'median width ' + rr.median_width + ', top-10 median ' + rr.top10_median_width + ', top-10 in top 20: ' + rr.top10_stay_top20 + '/10' : 'first bad: ' + bad);
 })();
 
 const passed = results.filter(function (r) { return r.ok; }).length;

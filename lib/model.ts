@@ -302,6 +302,88 @@ export function pairedBootstrapCI(modelAbs: number[], naiveAbs: number[], seed: 
   };
 }
 
+// Bootstrap rank ranges (v2): refit the resid_cat model on anchors
+// resampled with replacement, re-score every board row, and record the
+// rank each row takes under each refit. The reported range is the 90%
+// central interval (5th to 95th percentile) of those ranks, so a reader
+// can see how much of a row's rank is the model and how much is sampling
+// noise in the 128 anchors. Same seed and PRNG as the paired bootstrap,
+// so the ranges are byte-identical on every run.
+//
+// The resampling is stratified by category: anchors are drawn within
+// their own family, so each family's size stays as the snapshot has it.
+// That is the right design for this model — the correction IS a
+// within-family median, and a global resample would let whole families
+// vanish from a refit and measure a different model, not the noise in
+// this one. Wide ranges that survive stratification (a family with only
+// three anchors, or an implied value sitting in a dense pack of rivals)
+// are real, and the board shows them as they are.
+export interface RankRange {
+  lo: number;
+  hi: number;
+}
+
+export function bootstrapRankRanges(
+  rows: { slug: string; tvl_usd: number; category: string | null }[],
+  anchors: Protocol[],
+  seed: number,
+  reps: number
+): Record<string, RankRange> {
+  const rng = mulberry32(seed);
+  const byFamily = new Map<string, Protocol[]>();
+  for (const p of anchors) {
+    const key = categoryKey(p);
+    const arr = byFamily.get(key);
+    if (arr) arr.push(p);
+    else byFamily.set(key, [p]);
+  }
+  const families = Array.from(byFamily.values());
+  const collected: number[][] = rows.map(function () { return []; });
+  for (let r = 0; r < reps; r++) {
+    const sample: Protocol[] = [];
+    for (const fam of families) {
+      for (let i = 0; i < fam.length; i++) sample.push(fam[Math.floor(rng() * fam.length)]);
+    }
+    const fit = fitOls(sample);
+    const corr = categoryCorrections(sample, fit);
+    const scored = rows.map(function (row, i) {
+      return { i: i, slug: row.slug, log: predictLog({ slug: row.slug, name: '', category: row.category, chains: [], tvl_usd: row.tvl_usd, change_7d: null, mcap_usd: null, listed_at: null, gecko_id: null, symbol: null }, fit, corr) };
+    });
+    scored.sort(function (a, b) {
+      if (b.log !== a.log) return b.log - a.log;
+      return a.slug < b.slug ? -1 : 1;
+    });
+    for (let pos = 0; pos < scored.length; pos++) collected[scored[pos].i].push(pos + 1);
+  }
+  const out: Record<string, RankRange> = {};
+  for (let i = 0; i < rows.length; i++) {
+    const rs = collected[i].slice().sort(function (a, b) { return a - b; });
+    const lo = rs[Math.floor(0.05 * (reps - 1))];
+    const hi = rs[Math.ceil(0.95 * (reps - 1))];
+    out[rows[i].slug] = { lo: lo, hi: hi };
+  }
+  return out;
+}
+
+// Summary of the rank ranges for the validation section: how wide the
+// typical range is, how wide the top 10's ranges are, and how many of
+// the top 10 stay inside the top 20 under refits.
+export function summariseRankRanges(
+  ranges: Record<string, RankRange>,
+  orderedSlugs: string[]
+): { refits: number; medianWidth: number; top10MedianWidth: number; top10StayTop20: number; within10: number } {
+  const widths = orderedSlugs.map(function (s) { return ranges[s].hi - ranges[s].lo; });
+  const sorted = widths.slice().sort(function (a, b) { return a - b; });
+  const med = sorted[Math.floor(sorted.length / 2)];
+  const top10 = widths.slice(0, 10).slice().sort(function (a, b) { return a - b; });
+  const top10Med = top10[Math.floor(top10.length / 2)];
+  let stay = 0;
+  for (let i = 0; i < 10; i++) if (ranges[orderedSlugs[i]].hi <= 20) stay++;
+  let within10 = 0;
+  for (const w of widths) if (w <= 10) within10++;
+  return { refits: 0, medianWidth: med, top10MedianWidth: top10Med, top10StayTop20: stay, within10: within10 };
+}
+
 // Solve a small dense linear system by Gaussian elimination.
 function solveLinear(A: number[][], b: number[]): number[] {
   const n = b.length;

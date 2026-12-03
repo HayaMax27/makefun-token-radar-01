@@ -91,7 +91,8 @@
         '<td class="num">' + pct(r.change_7d) + '</td>' +
         '<td class="num">' + ageText(r.age_days) + '</td>' +
         '<td class="value">' + usd(r.implied_value_usd) + '</td>' +
-        '<td class="num">' + r.implied_tvl_multiple.toFixed(2) + 'x</td></tr>';
+        '<td class="num">' + r.implied_tvl_multiple.toFixed(2) + 'x</td>' +
+        '<td class="num range">#' + r.rank_lo + '–#' + r.rank_hi + '</td></tr>';
     });
     body.innerHTML = html;
     document.getElementById('count-line').textContent = list.length + ' of ' + rows.length + ' rows shown';
@@ -111,12 +112,14 @@
     document.getElementById('detail-body').innerHTML =
       '<h3>#' + r.rank + ' ' + esc(r.name) + (r.watchlist ? '<span class="badge">watchlist</span>' : '') + '</h3>' +
       '<div class="kv"><span>Implied value <b>' + usd(r.implied_value_usd) + '</b></span>' +
+      '<span>Rank range · 200 refits <b>#' + r.rank_lo + '–#' + r.rank_hi + '</b></span>' +
       '<span>TVL <b>' + usd(r.tvl_usd) + '</b></span>' +
       '<span>Multiple <b>' + r.implied_tvl_multiple.toFixed(2) + 'x</b></span>' +
       '<span>Category <b>' + esc(r.category || '—') + '</b></span>' +
       '<span>Chains <b>' + esc(r.chains.join(', ')) + '</b></span>' +
       '<span>7-day growth <b>' + pct(r.change_7d) + '</b></span>' +
       '<span>Age <b>' + ageText(r.age_days) + '</b></span></div>' +
+      '<p class="farm-budget">Farm budget: ' + esc(r.farm_budget.deposit) + ' deposit + about $' + r.farm_budget.gas_first_week_usd + ' gas the first week · about ' + r.farm_budget.setup_min + ' minutes to start, then about ' + r.farm_budget.weekly_min + ' minutes a week. Every step below states its own cost and time.</p>' +
       '<ol>' + steps + '</ol>';
     renderBoard();
   }
@@ -131,6 +134,20 @@
       'Paired bootstrap (2,000 resamples) on the mean absolute-error gap, model minus naive: leave-one-out ' +
       fmt4(val.boot_loo_mae_gap.mean) + ' [' + fmt4(val.boot_loo_mae_gap.lo) + ', ' + fmt4(val.boot_loo_mae_gap.hi) + ']; walk-forward ' +
       fmt4(val.boot_wf_mae_gap.mean) + ' [' + fmt4(val.boot_wf_mae_gap.lo) + ', ' + fmt4(val.boot_wf_mae_gap.hi) + ']. Both intervals include zero: the gap is noise, the ranking gain is real.';
+    var rr = val.rank_ranges;
+    document.getElementById('rankrange-line').textContent =
+      'Bootstrap rank ranges (' + rr.refits + ' refits of the model on the anchors resampled with replacement within their categories, seed ' + rr.seed + '): the typical row moves ' +
+      rr.median_width + ' ranks between its 5th and 95th percentile; the top 10 move a median of ' + rr.top10_median_width +
+      ' ranks, and ' + rr.top10_stay_top20 + ' of the top 10 stay inside the top 20 under refits. ' + rr.rows_within_10 +
+      ' of ' + rows.length + ' rows hold a range no wider than 10 ranks. A rank is a claim with an error bar, not a fact.';
+    var rtb = document.getElementById('rankrange-body');
+    var rhtml = '';
+    rr.top10.forEach(function (t) {
+      var name = '';
+      rows.forEach(function (r) { if (r.slug === t.slug) name = r.name; });
+      rhtml += '<tr><td>' + esc(name) + '</td><td class="num">#' + t.rank + '</td><td class="num range">#' + t.rank_lo + '–#' + t.rank_hi + '</td><td class="num">' + (t.rank_hi - t.rank_lo) + '</td></tr>';
+    });
+    rtb.innerHTML = rhtml;
     document.getElementById('diagnostic-line').textContent =
       'Diagnostic check (the model that was NOT chosen): a line fitted on TVL plus 7-day growth plus age gives growth ' +
       val.diagnostic_ols.growth.toFixed(4) + ' and age ' + val.diagnostic_ols.age.toFixed(4) +
@@ -157,6 +174,10 @@
   }
   if (shot === 'detail') {
     selectedSlug = rows[0].slug;
+  }
+  if (shot === 'validation') {
+    var vs = document.getElementById('validation-section');
+    if (vs && vs.scrollIntoView) vs.scrollIntoView();
   }
   renderBoard();
   if (selectedSlug) selectRow(selectedSlug);

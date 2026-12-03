@@ -61,6 +61,21 @@ tbody tr:hover { background: var(--panel-2); }
 tbody tr.selected { background: #1e2c42; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.value { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+td.range { color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.farm-budget {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+#rankrange-table { margin: 6px 0 4px; }
+#rankrange-table td, #rankrange-table th { padding: 5px 8px; }
+/* Validation screenshot mode: keep the method + validation sections only,
+   so the six-test table and the rank-range table fill the frame. */
+body.shot-validation #board-section, body.shot-validation #detail-section { display: none; }
 .badge {
   display: inline-block;
   background: #3a2f10;
