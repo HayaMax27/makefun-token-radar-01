@@ -1,74 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Token Radar — pre-token protocols ranked by implied launch value</title>
-<link rel="stylesheet" href="app.css">
-</head>
-<body>
-<main>
-<header>
-<h1>Token Radar</h1>
-<p class="sub">Pre-token protocols, ranked by what their launch would be worth — fitted from the snapshot's own figures, never from a name list.</p>
-<p class="meta" id="meta-line">Loading the board…</p>
-</header>
+  <head>
+    <meta charset="utf-8">
+    <title>Token Radar — pre-token protocols ranked by implied launch value</title>
+    <link rel="stylesheet" href="app.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Token Radar</h1>
+        <p class="sub">Pre-token protocols, ranked by what their launch would be worth — fitted from the snapshot's own figures, never from a name list.</p>
+        <p class="meta" id="meta-line">Loading the board…</p>
+      </header>
 
-<section id="method-section">
-<h2>How the value is worked out</h2>
-<p>Every protocol whose token already trades teaches one lesson: how big its token grew against its TVL. A straight line is fitted through those 128 lessons, value against TVL on a log scale. Then each protocol family — Dexs, Lending, Risk Curators and the rest — gets its own correction: the median gap between what its traded members are worth and what the line alone would say, when at least three members exist; smaller families fall back to the overall median. A protocol's implied value is the line plus its family's correction. That is the whole model: size plus family curve, fitted from the snapshot, tested out of sample. No name is ever hardcoded.</p>
-<p>Growth and age were tested the same way and left out of the board model on purpose: on this snapshot their fitted effects are indistinguishable from zero (their bootstrap intervals cross zero), so leaning on them would be guessing, not modelling. The validation section below shows the full comparison, including that null result.</p>
-<p>Every rank on the board also carries a rank range: the model is refitted 200 times on the 128 traded anchors resampled with replacement within their own categories, so each family's size stays as the snapshot has it; each board row is re-scored and re-ranked under every refit, and the range shown is the middle 90% of the ranks it took (5th to 95th percentile). A narrow range means the rank survives the noise in the anchors; a wide one means it does not, and the board says so instead of hiding it.</p>
-</section>
+      <section id="method-section">
+        <h2>How the value is worked out</h2>
+        <p>Every protocol whose token already trades teaches one lesson: how big its token grew against its TVL. A straight line is fitted through those 128 lessons, value against TVL on a log scale. Then each protocol family — Dexs, Lending, Risk Curators and the rest — gets its own correction: the median gap between what its traded members are worth and what the line alone would say, when at least three members exist; smaller families fall back to the overall median. A protocol's implied value is the line plus its family's correction. That is the whole model: size plus family curve, fitted from the snapshot, tested out of sample. No name is ever hardcoded.</p>
+        <p>Growth and age were tested the same way and left out of the board model on purpose: on this snapshot their fitted effects are indistinguishable from zero (their bootstrap intervals cross zero), so leaning on them would be guessing, not modelling. The validation section below shows the full comparison, including that null result.</p>
+        <p>Every rank on the board also carries a rank range: the model is refitted 200 times on the 128 traded anchors resampled with replacement within their own categories, so each family's size stays as the snapshot has it; each board row is re-scored and re-ranked under every refit, and the range shown is the middle 90% of the ranks it took (5th to 95th percentile). A narrow range means the rank survives the noise in the anchors; a wide one means it does not, and the board says so instead of hiding it.</p>
+      </section>
 
-<section id="board-section">
-<h2>The board</h2>
-<div id="filters">
-<label>Search <input id="f-search" type="text" placeholder="protocol name"></label>
-<label>Category <select id="f-category"></select></label>
-<label>Chain <select id="f-chain"></select></label>
-<label><input id="f-watchlist" type="checkbox"> Watchlist only</label>
-<label>Sort <select id="f-sort">
-<option value="rank">Implied value</option>
-<option value="tvl">TVL</option>
-<option value="growth">7-day growth</option>
-<option value="age">Age</option>
-<option value="name">Name</option>
-</select></label>
-</div>
-<p class="meta" id="count-line"></p>
-<table id="board-table">
-<thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>7d</th><th>Age</th><th>Implied value</th><th>&times; TVL</th><th>Rank range · 200 refits</th></tr></thead>
-<tbody id="board-body"></tbody>
-</table>
-</section>
+      <section id="board-section">
+        <h2>The board</h2>
+        <div id="filters">
+          <label>Search <input id="f-search" type="text" placeholder="protocol name"></label>
+          <label>Category <select id="f-category"></select></label>
+          <label>Chain <select id="f-chain"></select></label>
+          <label><input id="f-watchlist" type="checkbox"> Watchlist only</label>
+          <label>Sort
+            <select id="f-sort">
+              <option value="rank">Implied value</option>
+              <option value="tvl">TVL</option>
+              <option value="growth">7-day growth</option>
+              <option value="age">Age</option>
+              <option value="name">Name</option>
+            </select>
+          </label>
+        </div>
+        <p class="meta" id="count-line"></p>
+        <table id="board-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Protocol</th>
+              <th>Category</th>
+              <th>Chains</th>
+              <th>TVL</th>
+              <th>7d</th>
+              <th>Age</th>
+              <th>Implied value</th>
+              <th>&times; TVL</th>
+              <th>Rank range · 200 refits</th>
+            </tr>
+          </thead>
+          <tbody id="board-body"></tbody>
+        </table>
+      </section>
 
-<section id="detail-section">
-<h2>Protocol detail</h2>
-<div id="detail-body"><p class="meta">Select a row on the board to see its detail and farm plan.</p></div>
-</section>
+      <section id="detail-section">
+        <h2>Protocol detail</h2>
+        <div id="detail-body">
+          <p class="meta">Select a row on the board to see its detail and farm plan.</p>
+        </div>
+      </section>
 
-<section id="validation-section">
-<h2>Validation — tested out of sample</h2>
-<p>The model is judged on the 128 traded-token anchors, never on the board it ranks. Leave-one-out refits the line and the family medians on all but one anchor and predicts the held one; walk-forward trains on earlier listings and predicts later ones. The naive baseline is the line alone, with no family correction.</p>
-<table id="validation-table">
-<thead><tr><th>Test</th><th>Model MAE</th><th>Naive MAE</th><th>Model RMSE</th><th>Naive RMSE</th><th>Model rank corr.</th><th>Naive rank corr.</th></tr></thead>
-<tbody id="validation-body"></tbody>
-</table>
-<p id="bootstrap-line" class="meta"></p>
-<p id="rankrange-line" class="meta"></p>
-<table id="rankrange-table">
-<thead><tr><th>Top 10 protocol</th><th>Rank</th><th>Rank range · 200 refits</th><th>Width</th></tr></thead>
-<tbody id="rankrange-body"></tbody>
-</table>
-<p id="diagnostic-line" class="meta"></p>
-<p class="meta">Reading: the board is a ranking, so rank correlation is the number that matters — the model beats the line alone on both tests. Its average error is statistically tied with the line alone (the paired bootstrap intervals include zero), so the family correction buys ranking, not precision. That is an honest, small gain, and the board says so.</p>
-</section>
+      <section id="validation-section">
+        <h2>Validation — tested out of sample</h2>
+        <p>The model is judged on the 128 traded-token anchors, never on the board it ranks. Leave-one-out refits the line and the family medians on all but one anchor and predicts the held one; walk-forward trains on earlier listings and predicts later ones. The naive baseline is the line alone, with no family correction.</p>
+        <table id="validation-table">
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Model MAE</th>
+              <th>Naive MAE</th>
+              <th>Model RMSE</th>
+              <th>Naive RMSE</th>
+              <th>Model rank corr.</th>
+              <th>Naive rank corr.</th>
+            </tr>
+          </thead>
+          <tbody id="validation-body"></tbody>
+        </table>
+        <p id="bootstrap-line" class="meta"></p>
+        <p id="rankrange-line" class="meta"></p>
+        <table id="rankrange-table">
+          <thead>
+            <tr>
+              <th>Top 10 protocol</th>
+              <th>Rank</th>
+              <th>Rank range · 200 refits</th>
+              <th>Width</th>
+            </tr>
+          </thead>
+          <tbody id="rankrange-body"></tbody>
+        </table>
+        <p id="diagnostic-line" class="meta"></p>
+        <p class="meta">Reading: the board is a ranking, so rank correlation is the number that matters — the model beats the line alone on both tests. Its average error is statistically tied with the line alone (the paired bootstrap intervals include zero), so the family correction buys ranking, not precision. That is an honest, small gain, and the board says so.</p>
+      </section>
 
-<footer>
-<p class="meta">Token Radar — Blithe Foundry v2. Snapshot: DefiLlama protocols, fetched 2026-11-14. A protocol is shown as recording no token when its record carries none — never as having none. Implied values are this board's own claim, not a prediction that a token will be issued.</p>
-</footer>
-</main>
-<script src="../data.js"></script>
-<script src="app.js"></script>
-</body>
+      <footer>
+        <p class="meta">Token Radar — Blithe Foundry v2. Snapshot: DefiLlama protocols, fetched 2026-11-14. A protocol is shown as recording no token when its record carries none — never as having none. Implied values are this board's own claim, not a prediction that a token will be issued.</p>
+      </footer>
+    </main>
+    <script src="../data.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>

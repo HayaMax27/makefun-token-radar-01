@@ -1,3 +1,7 @@
+/* Token Radar dashboard styles: one dark palette, tabular numbers in the
+   value columns, and the screenshot-mode rules at the end. The page must
+   read the same in every mode; only which section sits on top changes. */
+
 :root {
   --bg: #0e1420;
   --panel: #161e2e;
@@ -8,8 +12,15 @@
   --accent: #2dd4bf;
   --gold: #f5b942;
   --danger: #f87171;
+  --selected-row: #1e2c42;
+  --badge-bg: #3a2f10;
+  --badge-border: #6b5518;
 }
-* { box-sizing: border-box; }
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -18,6 +29,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
+
 main {
   display: flex;
   flex-direction: column;
@@ -26,17 +38,46 @@ main {
   padding: 20px 24px 40px;
   gap: 20px;
 }
-header h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.5px; }
-.sub { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
-.meta { color: var(--muted); font-size: 12.5px; }
+
+/* --- header ------------------------------------------------------------ */
+
+header h1 {
+  margin: 0 0 4px;
+  font-size: 30px;
+  letter-spacing: -0.5px;
+}
+
+.sub {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* --- sections ---------------------------------------------------------- */
+
 section {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 16px 18px;
 }
-section h2 { margin: 0 0 10px; font-size: 18px; }
-section p { margin: 8px 0; }
+
+section h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+section p {
+  margin: 8px 0;
+}
+
+/* --- filters ----------------------------------------------------------- */
+
 #filters {
   display: flex;
   flex-wrap: wrap;
@@ -44,8 +85,14 @@ section p { margin: 8px 0; }
   align-items: center;
   margin-bottom: 10px;
 }
-#filters label { color: var(--muted); font-size: 13px; }
-#filters input[type="text"], #filters select {
+
+#filters label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#filters input[type="text"],
+#filters select {
   background: var(--panel-2);
   color: var(--text);
   border: 1px solid var(--border);
@@ -53,15 +100,111 @@ section p { margin: 8px 0; }
   padding: 6px 8px;
   font-size: 13px;
 }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
-tbody tr { cursor: pointer; }
-tbody tr:hover { background: var(--panel-2); }
-tbody tr.selected { background: #1e2c42; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-td.value { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-td.range { color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- tables ------------------------------------------------------------ */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: var(--panel-2);
+}
+
+tbody tr.selected {
+  background: var(--selected-row);
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td.value {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+td.range {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#rankrange-table {
+  margin: 6px 0 4px;
+}
+
+#rankrange-table td,
+#rankrange-table th {
+  padding: 5px 8px;
+}
+
+/* --- detail view ------------------------------------------------------- */
+
+.badge {
+  display: inline-block;
+  background: var(--badge-bg);
+  color: var(--gold);
+  border: 1px solid var(--badge-border);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 11px;
+  margin-left: 6px;
+}
+
+#detail-body h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+#detail-body .kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#detail-body .kv b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+#detail-body ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+#detail-body ol li {
+  margin-bottom: 8px;
+}
+
+#detail-body ol li b {
+  color: var(--accent);
+}
+
 .farm-budget {
   margin: 10px 0 0;
   padding: 8px 10px;
@@ -71,30 +214,34 @@ td.range { color: var(--gold); font-variant-numeric: tabular-nums; white-space: 
   color: var(--text);
   font-size: 13px;
 }
-#rankrange-table { margin: 6px 0 4px; }
-#rankrange-table td, #rankrange-table th { padding: 5px 8px; }
-/* Validation screenshot mode: keep the method + validation sections only,
-   so the six-test table and the rank-range table fill the frame. */
-body.shot-validation #board-section, body.shot-validation #detail-section { display: none; }
-.badge {
-  display: inline-block;
-  background: #3a2f10;
-  color: var(--gold);
-  border: 1px solid #6b5518;
-  border-radius: 4px;
-  padding: 0 5px;
-  font-size: 11px;
-  margin-left: 6px;
+
+footer {
+  color: var(--muted);
+  font-size: 12px;
 }
-#detail-body h3 { margin: 0 0 4px; font-size: 20px; }
-#detail-body .kv { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 13px; }
-#detail-body .kv b { color: var(--text); font-weight: 600; }
-#detail-body ol { margin: 10px 0 0; padding-left: 20px; }
-#detail-body ol li { margin-bottom: 8px; }
-#detail-body ol li b { color: var(--accent); }
-footer { color: var(--muted); font-size: 12px; }
-/* Screenshot modes: the target section moves to the top of the page. */
-body.shot-detail #detail-section { order: -1; }
-body.shot-filtered #board-section { order: -1; }
-body.shot-validation #validation-section { order: -1; }
-body.shot-board #board-section { order: -1; }
+
+/* --- screenshot modes -------------------------------------------------- */
+/* The target section moves to the top of the page. In validation mode the
+   board and detail sections are hidden outright, so the six-test table
+   and the rank-range table fill the frame. */
+
+body.shot-detail #detail-section {
+  order: -1;
+}
+
+body.shot-filtered #board-section {
+  order: -1;
+}
+
+body.shot-validation #validation-section {
+  order: -1;
+}
+
+body.shot-validation #board-section,
+body.shot-validation #detail-section {
+  display: none;
+}
+
+body.shot-board #board-section {
+  order: -1;
+}
